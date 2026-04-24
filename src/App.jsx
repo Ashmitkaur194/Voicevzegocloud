@@ -3,50 +3,112 @@ import { ZIM } from "zego-zim-web";
 import { ZegoUIKitPrebuilt } from '@zegocloud/zego-uikit-prebuilt';
 
 const App = () => {
-  const zpRef=useRef(null)
-const userID = "user"+ Math.floor(Math.random()*1000); //user123 or user523...
-const userName = "react_" + userID; //react_user123
-const appID = 507110314;
-const serverSecret = "981a63385101e58052dfa4e34ebf2b9d";
+  const zpRef = useRef(null);
+  const containerRef = useRef(null);
 
-const TOKEN = ZegoUIKitPrebuilt.generateKitTokenForTest(appID, serverSecret,null, userID, userName);
-useEffect(()=>{
+  const userID = "user" + Math.floor(Math.random() * 1000);
+  const userName = "react_" + userID;
+
+  const appID = 570693219;
+  const serverSecret = "c41bfa1a86be58f40942691f6fe348be";
+
+  const callID = "my_call_room";
+
+  const TOKEN = ZegoUIKitPrebuilt.generateKitTokenForTest(
+    appID,
+    serverSecret,
+    callID,
+    userID,
+    userName
+  );
+
+  // useEffect(() => {
+  //   const zp = ZegoUIKitPrebuilt.create(TOKEN);
+  //   zpRef.current = zp;
+
+  //   // ✅ MUST ADD THIS
+  //   zp.addPlugins({ ZIM });
+
+  //   // ✅ THIS IS THE MOST IMPORTANT LINE YOU WERE MISSING
+  //   zp.joinRoom({
+  //     container: containerRef.current,
+  //     scenario: {
+  //       mode: ZegoUIKitPrebuilt.OneONoneCall,
+  //     },
+  //     showPreJoinView: false,
+  //   });
+
+  // }, []);
+
+
+  useEffect(() => {
   const zp = ZegoUIKitPrebuilt.create(TOKEN);
-  zpRef.current=zp;
+  zpRef.current = zp;
+
   zp.addPlugins({ ZIM });
-},[TOKEN])
 
+  zp.setCallInvitationConfig({
+    onIncomingCallReceived: () => {
+      console.log("Incoming...");
+    },
+  });
 
-function invite(callType) {
-   const targetUser = {
-        userID:prompt("Enter callee's userId" ),
-        userName:prompt("Enter callee's userName")
+}, []);
+
+  function invite(callType) {
+    const targetUserID = prompt("Enter callee's userId");
+
+    if (!targetUserID) return;
+
+    const targetUser = {
+      userID: targetUserID,
+      userName: "react_" + targetUserID
     };
-   zpRef.current.sendCallInvitation({
-    callees: [targetUser],
-    callType,
-    timeout: 60, // Timeout duration (second). 60s by default, range from [1-600s].
-   }).then((res) => {
-    console.warn(res);
-   })
-   .catch((err) => {
-   console.warn(err);
-   });
-}
 
-
+    zpRef.current.sendCallInvitation({
+      callees: [targetUser],
+      callType,
+      timeout: 60,
+    })
+    .then((res) => {
+      console.log("Invitation sent:", res);
+    })
+    .catch((err) => {
+      console.error(err);
+    });
+  }
 
   return (
-  <div className='w-full h-screen bg-gradient-to-b from-[#1a2229] to-black flex items-center justify-center'>
-    <div className='w-[500px] h-[400px] bg-[#0d1014] border-2 border-[#313030] flex flex-col items-center justify-center gap-[20px]'>
-      <h2 className='text-[white] text-[20px]'>UserName: <span className='text-blue-500'>{userName}</span></h2>
-      <h2 className='text-[white] text-[20px]'>UserID: <span className='text-blue-500'>{userID}</span></h2>
+    <div className='w-full h-screen bg-black flex items-center justify-center'>
 
-      <button className='w-[200px] h-[50px] rounded-2xl bg-white text-black cursor-pointer' onClick={()=>invite(ZegoUIKitPrebuilt.InvitationTypeVoiceCall)}>Voice Call</button>
-      <button className='w-[200px] h-[50px] rounded-2xl bg-white text-black cursor-pointer' onClick={()=>invite(ZegoUIKitPrebuilt.InvitationTypeVideoCall)}>Video Call</button>
+      {/* LEFT PANEL */}
+      <div className='absolute top-10 left-10 bg-[#0d1014] p-5 border border-gray-600'>
+        <h2 className='text-white'>User: {userName}</h2>
+        <h2 className='text-white mb-4'>ID: {userID}</h2>
+
+        <button
+          className='block w-[150px] mb-2 bg-white p-2 rounded'
+          onClick={() => invite(ZegoUIKitPrebuilt.InvitationTypeVoiceCall)}
+        >
+          Voice Call
+        </button>
+
+        <button
+          className='block w-[150px] bg-white p-2 rounded'
+          onClick={() => invite(ZegoUIKitPrebuilt.InvitationTypeVideoCall)}
+        >
+          Video Call
+        </button>
+      </div>
+
+      {/* ✅ THIS CONTAINER IS REQUIRED */}
+      <div
+        ref={containerRef}
+        style={{ width: "100vw", height: "100vh" }}
+      />
+
     </div>
-  </div>
-  )
+  );
 }
 
-export default App
+export default App;
